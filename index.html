@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小游戏站</title>
+<style>
+  :root {
+    --bg: #f5f6fb;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --faint: #94a3b8;
+    --line: #e2e8f0;
+    --accent: #4f46e5;
+    --accent-2: #7c3aed;
+    --accent-soft: #eef2ff;
+    --green: #10b981;
+    --green-soft: #d1fae5;
+    --red: #ef4444;
+    --red-soft: #fee2e2;
+    --orange: #f59e0b;
+    --orange-soft: #fef3c7;
+    --blue-soft: #dbeafe;
+    --radius: 14px;
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, .08);
+    --shadow: 0 8px 30px rgba(15, 23, 42, .08);
+    --shadow-lg: 0 24px 60px rgba(79, 70, 229, .16);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", -apple-system, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  input, textarea, select { font-family: inherit; font-size: 15px; color: var(--ink); }
+
+  /* ============ 登录页 ============ */
+  #login-view {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #e0e7ff 0%, transparent 55%),
+      radial-gradient(1000px 500px at 110% 10%, #ede9fe 0%, transparent 50%),
+      linear-gradient(160deg, #f5f6fb 0%, #eef1fb 100%);
+  }
+  .login-shell {
+    width: 100%; max-width: 920px;
+    display: grid; grid-template-columns: 1.1fr 1fr;
+    background: var(--surface);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--line);
+  }
+  .login-brand {
+    padding: 48px 44px;
+    background: linear-gradient(150deg, #4f46e5 0%, #7c3aed 100%);
+    color: #fff;
+    display: flex; flex-direction: column;
+  }
+  .login-brand .logo {
+    width: 56px; height: 56px; border-radius: 16px;
+    background: rgba(255,255,255,.16);
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
+    margin-bottom: 20px;
+  }
+  .login-brand h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: .5px; }
+  .login-brand .tagline { margin: 0 0 28px; color: rgba(255,255,255,.82); font-size: 15px; }
+  .login-brand .feat { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 14px; color: rgba(255,255,255,.92); }
+  .login-brand .feat span { font-size: 18px; }
+  .login-brand .spacer { flex: 1; }
+  .login-brand .foot-note { color: rgba(255,255,255,.6); font-size: 12px; }
+
+  .login-form {
+    padding: 48px 44px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .login-form h2 { margin: 0 0 6px; font-size: 22px; }
+  .login-form .sub { margin: 0 0 26px; color: var(--muted); font-size: 14px; }
+  .field-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; display: block; }
+  .login-form input {
+    width: 100%; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 12px;
+    outline: none; transition: border-color .15s, box-shadow .15s; font-size: 16px; background: #fafbfe;
+  }
+  .login-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); background: #fff; }
+  .btn {
+    border: none; border-radius: 12px; padding: 13px 18px; font-size: 16px; font-weight: 600;
+    transition: transform .08s, box-shadow .15s, opacity .15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 8px 20px rgba(79, 70, 229, .32);
+  }
+  .btn-primary:hover { opacity: .94; box-shadow: 0 10px 26px rgba(79, 70, 229, .4); }
+  #login-btn { width: 100%; margin-top: 18px; }
+  .btn-ghost { background: #f1f5f9; color: var(--ink); }
+  .btn-danger { background: var(--red-soft); color: #b91c1c; }
+  .btn-green { background: var(--green-soft); color: #047857; }
+  .login-error { color: var(--red); font-size: 14px; margin: 12px 0 0; min-height: 20px; }
+  .login-hint { color: var(--muted); font-size: 13px; margin-top: 16px; }
+  .back-btn { background: none; border: none; color: var(--accent); font-size: 14px; margin-top: 12px; padding: 0; }
+
+  @media (max-width: 720px) {
+    .login-shell { grid-template-columns: 1fr; }
+    .login-brand { padding: 28px 28px; }
+    .login-brand .feat, .login-brand .foot-note { display: none; }
+    .login-form { padding: 28px 28px; }
+  }
+
+  /* ============ 主界面 ============ */
+  #app { display: none; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(255,255,255,.88); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 1140px; margin: 0 auto; padding: 12px 22px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+  .brand .mini-logo {
+    width: 36px; height: 36px; border-radius: 10px; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: inline-flex; align-items: center; justify-content: center; font-size: 19px;
+  }
+  .topbar .spacer { flex: 1; }
+  .user-pill {
+    display: flex; align-items: center; gap: 8px; font-size: 14px;
+    padding: 6px 12px; border-radius: 999px; background: #f1f5f9; border: 1px solid var(--line);
+  }
+  .role-badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+  .role-admin { background: var(--accent-soft); color: #4338ca; }
+  .role-member { background: var(--green-soft); color: #047857; }
+
+  .tabs {
+    max-width: 1140px; margin: 0 auto; padding: 0 22px; display: flex; gap: 4px; overflow-x: auto;
+  }
+  .tab {
+    border: none; background: none; padding: 12px 16px; font-size: 15px; color: var(--muted);
+    border-bottom: 2.5px solid transparent; white-space: nowrap; font-weight: 600;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:hover { color: var(--ink); }
+
+  .main { max-width: 1140px; margin: 0 auto; padding: 26px 22px 64px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .section-title { font-size: 20px; font-weight: 700; margin: 4px 0 18px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; }
+  .search {
+    flex: 1; min-width: 200px; padding: 12px 16px; border: 1.5px solid var(--line); border-radius: 12px;
+    background: #fff; outline: none;
+  }
+  .search:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 8px 15px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff;
+    font-size: 14px; color: var(--muted); white-space: nowrap;
+  }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+    border: 1px solid var(--line); overflow: hidden; cursor: pointer;
+    transition: transform .14s, box-shadow .18s; display: flex; flex-direction: column;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+  .card-cover { height: 126px; display: flex; align-items: center; justify-content: center; font-size: 54px; }
+  .card-body { padding: 14px 16px 18px; }
+  .card-title { font-weight: 700; font-size: 16px; margin: 0 0 5px; display: flex; align-items: center; gap: 8px; }
+  .card-desc {
+    color: var(--muted); font-size: 13px; margin: 0; min-height: 36px; line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .type-badge { font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600; flex-shrink: 0; }
+  .b-game { background: var(--accent-soft); color: #5b21b6; }
+  .b-link { background: var(--blue-soft); color: #1d4ed8; }
+  .b-note { background: var(--orange-soft); color: #b45309; }
+  .b-file { background: #e0e7ff; color: #4338ca; }
+
+  .empty { text-align: center; color: var(--muted); padding: 70px 20px; font-size: 15px; }
+  .empty .big { font-size: 56px; display: block; margin-bottom: 14px; }
+
+  .panel {
+    background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+    border: 1px solid var(--line); padding: 24px; margin-bottom: 22px;
+  }
+  .panel h3 { margin: 0 0 18px; font-size: 17px; }
+  .form-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .form-row input, .form-row textarea, .form-row select {
+    padding: 11px 13px; border: 1.5px solid var(--line); border-radius: 10px; outline: none; background: #fafbfe;
+  }
+  .form-row input:focus, .form-row textarea:focus, .form-row select:focus { border-color: var(--accent); background: #fff; }
+  .grow { flex: 1; min-width: 160px; }
+  .seg { display: inline-flex; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--line); background: #fff; }
+  .seg button { border: none; background: #fff; padding: 10px 16px; font-size: 14px; color: var(--muted); }
+  .seg button.active { background: var(--accent); color: #fff; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  .tag { font-size: 12px; padding: 3px 9px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+  .tag-paid { background: var(--green-soft); color: #047857; }
+  .tag-unpaid { background: var(--red-soft); color: var(--red); }
+  .tag-ok { background: #e0f2fe; color: #0369a1; }
+  .tag-soon { background: var(--orange-soft); color: #b45309; }
+  .tag-expired { background: var(--red-soft); color: var(--red); }
+  .row-actions { display: flex; gap: 6px; }
+  .mini-btn { border: none; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+
+  .pw-box {
+    font-family: "Consolas", "Menlo", monospace; font-size: 34px; font-weight: 700; letter-spacing: 6px;
+    text-align: center; padding: 22px; border-radius: 14px; background: var(--accent-soft); color: var(--accent);
+    margin: 10px 0 18px; border: 2px dashed #c7d2fe;
+  }
+  .pw-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .log-cell { color: var(--muted); font-size: 13px; }
+
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .5); z-index: 50;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 18px; width: 100%; max-width: 560px; max-height: 88vh;
+    display: flex; flex-direction: column; box-shadow: 0 30px 80px rgba(0,0,0,.3); overflow: hidden;
+  }
+  .modal-head { display: flex; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .modal-head h3 { margin: 0; font-size: 17px; flex: 1; }
+  .modal-close { border: none; background: #f1f5f9; border-radius: 8px; width: 32px; height: 32px; font-size: 16px; }
+  .modal-body { padding: 20px; overflow: auto; }
+  .modal-foot { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; }
+  .modal-foot .btn { width: auto; margin-top: 0; }
+  .game-frame { width: 100%; height: 64vh; border: none; border-radius: 12px; background: #fff; }
+  .note-content { white-space: pre-wrap; line-height: 1.7; font-size: 15px; }
+
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 99;
+    background: #0f172a; color: #fff; padding: 12px 20px; border-radius: 12px; font-size: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.28); opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .card-cover { height: 94px; font-size: 42px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 登录页 ============ -->
+<div id="login-view">
+  <div class="login-shell">
+    <div class="login-brand">
+      <div class="logo">🎮</div>
+      <h1 id="login-title">小游戏站</h1>
+      <p class="tagline">登录后畅玩游戏与资源</p>
+      <div class="feat"><span>🕹️</span> 各种小游戏，点开就能玩</div>
+      <div class="feat"><span>📁</span> 收藏链接、文件、笔记</div>
+      <div class="feat"><span>🔒</span> 仅限已缴费成员使用</div>
+      <div class="spacer"></div>
+      <div class="foot-note">🔒 需要账号和密码才能使用</div>
+    </div>
+    <div class="login-form">
+      <h2>欢迎回来</h2>
+      <p class="sub">请输入你的用户名</p>
+      <label class="field-label" for="login-name">用户名</label>
+      <input id="login-name" type="text" placeholder="请输入你的用户名" autocomplete="username">
+      <div id="login-pw-wrap" style="display:none;">
+        <label class="field-label" for="login-pw" id="login-pw-label" style="margin-top:16px;">本月密码</label>
+        <input id="login-pw" type="password" placeholder="请输入本月密码" autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary" id="login-btn">进入</button>
+      <button class="back-btn" id="login-back" style="display:none;">← 换一个用户名</button>
+      <p class="login-error" id="login-error"></p>
+      <p class="login-hint" id="login-hint"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 主界面 ============ -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="mini-logo">🎮</span><span id="app-sitename">小游戏站</span></div>
+      <div class="spacer"></div>
+      <div class="user-pill">
+        <span id="app-user">--</span>
+        <span class="role-badge" id="app-role"></span>
+      </div>
+      <button class="btn btn-ghost" id="logout-btn" style="padding:8px 14px;font-size:14px;">退出</button>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+
+  <div class="main">
+    <div class="view" id="view-content">
+      <div class="section-title">📚 全部内容</div>
+      <div class="toolbar">
+        <input class="search" id="search" placeholder="🔍 搜索标题或描述…">
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="view" id="view-manage-content">
+      <div class="section-title">🗂️ 内容管理</div>
+      <div class="panel">
+        <h3>添加新内容</h3>
+        <div class="form-row">
+          <div class="seg" id="add-type-seg">
+            <button data-type="file" class="active">📁 文件</button>
+            <button data-type="link">🔗 链接</button>
+            <button data-type="note">📝 笔记</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <input id="add-title" class="grow" placeholder="标题（必填）">
+          <input id="add-category" placeholder="分类（可选，如：游戏 / 工具）" style="min-width:220px;">
+        </div>
+        <div class="form-row" id="add-file-row">
+          <input id="add-file" type="file" style="flex:1;">
+        </div>
+        <div class="form-row" id="add-link-row" style="display:none;">
+          <input id="add-url" class="grow" placeholder="网址，如 https://poki.com">
+        </div>
+        <div class="form-row" id="add-note-row" style="display:none;">
+          <textarea id="add-content" class="grow" rows="4" placeholder="笔记内容…"></textarea>
+        </div>
+        <div class="form-row">
+          <input id="add-desc" class="grow" placeholder="描述（可选）">
+        </div>
+        <button class="btn btn-primary" id="add-item-btn" style="width:auto;margin-top:0;">添加</button>
+      </div>
+      <div class="panel">
+        <h3>已有内容（点击可编辑）</h3>
+        <div id="admin-items"></div>
+      </div>
+    </div>
+
+    <div class="view" id="view-members">
+      <div class="section-title">💰 缴费列表</div>
+      <div class="panel">
+        <h3>添加成员（交了费就输进来）</h3>
+        <div class="form-row">
+          <input id="mem-name" placeholder="姓名（必填）" style="min-width:140px;">
+          <input id="mem-expire" type="date" title="到期时间">
+          <input id="mem-note" class="grow" placeholder="备注（可选）">
+        </div>
+        <button class="btn btn-primary" id="add-member-btn" style="width:auto;margin-top:0;">添加成员</button>
+      </div>
+      <div class="panel">
+        <h3>成员列表（<span id="mem-count">0</span> 人）</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>姓名</th><th>缴费状态</th><th>到期时间</th><th>备注</th><th style="width:130px;">操作</th></tr></thead>
+            <tbody id="members-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="view-password">
+      <div class="section-title">🔑 本月密码</div>
+      <div class="panel" style="max-width:540px;">
+        <h3 id="pw-month">本月</h3>
+        <p class="login-sub" style="text-align:left;">密码每月1号自动更换。把下面这个密码告诉已缴费的成员即可。</p>
+        <div class="pw-box" id="pw-display">------</div>
+        <div class="pw-actions">
+          <button class="btn btn-green" id="pw-copy" style="width:auto;">📋 复制密码</button>
+          <button class="btn btn-ghost" id="pw-regen" style="width:auto;">🔄 重新生成</button>
+        </div>
+        <div class="form-row" style="margin-top:18px;">
+          <input id="pw-custom" class="grow" placeholder="或手动输入一个新密码…">
+          <button class="btn btn-ghost" id="pw-save" style="width:auto;">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="view-logs">
+      <div class="section-title">📋 访问记录</div>
+      <div class="panel">
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>详情</th></tr></thead>
+            <tbody id="logs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">标题</h3>
+      <button class="modal-close" id="modal-close">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+let state = null;
+let loginName = "";
+
+async function jfetch(path, method = 'GET', body) {
+  const opt = { method, credentials: 'same-origin' };
+  if (body !== undefined) {
+    opt.headers = { 'Content-Type': 'application/json' };
+    opt.body = JSON.stringify(body);
+  }
+  let res;
+  try {
+    res = await fetch(path, opt);
+  } catch (e) {
+    return { status: 0, data: { ok: false, error: '连不上服务器，请稍后重试' } };
+  }
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  return { status: res.status, data };
+}
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fileMeta(item) {
+  if (item.type === 'link') return { badge: 'b-link', label: '链接', emoji: '🔗' };
+  if (item.type === 'note') return { badge: 'b-note', label: '笔记', emoji: '📝' };
+  const n = (item.filename || '').toLowerCase();
+  if (/\.(html?|htm)$/.test(n)) return { badge: 'b-game', label: '游戏', emoji: '🎮' };
+  if (/\.(png|jpe?g|gif|webp|svg|bmp|ico)$/.test(n)) return { badge: 'b-file', label: '图片', emoji: '🖼️' };
+  if (/\.(zip|rar|7z|tar|gz)$/.test(n)) return { badge: 'b-file', label: '压缩包', emoji: '📦' };
+  if (/\.(mp4|mov|mkv|avi|webm)$/.test(n)) return { badge: 'b-file', label: '视频', emoji: '🎬' };
+  if (/\.(mp3|wav|flac|m4a)$/.test(n)) return { badge: 'b-file', label: '音频', emoji: '🎵' };
+  if (/\.(pdf)$/.test(n)) return { badge: 'b-file', label: 'PDF', emoji: '📄' };
+  if (/\.(docx?|xlsx?|pptx?|txt|md)$/.test(n)) return { badge: 'b-file', label: '文档', emoji: '📝' };
+  return { badge: 'b-file', label: '文件', emoji: '📁' };
+}
+
+function coverStyle(item) {
+  const emoji = fileMeta(item).emoji;
+  const map = { '🎮':'#ede9fe', '🔗':'#dbeafe', '📝':'#fef3c7', '📦':'#ffe4e6', '📄':'#fee2e2', '🖼️':'#dcfce7', '🎬':'#e0e7ff', '🎵':'#fce7f3', '📁':'#e2e8f0' };
+  return 'background:' + (map[emoji] || '#f1f5f9');
+}
+
+async function boot() {
+  const r = await jfetch('/api/session');
+  if (r.data && r.data.loggedIn) {
+    await loadState();
+    showApp();
+  } else {
+    showLogin();
+    loadSiteName();
+  }
+}
+
+async function loadSiteName() {
+  const r = await jfetch('/api/info');
+  if (r.ok === undefined && r.data && r.data.siteName) {
+    $('#login-title').textContent = r.data.siteName;
+    document.title = r.data.siteName;
+  }
+}
+
+function showLogin() {
+  $('#app').style.display = 'none';
+  $('#login-view').style.display = 'flex';
+  resetLoginForm();
+}
+
+function resetLoginForm() {
+  loginName = "";
+  $('#login-name').style.display = '';
+  $('#login-pw-wrap').style.display = 'none';
+  $('#login-back').style.display = 'none';
+  $('#login-btn').textContent = '进入';
+  $('#login-error').textContent = '';
+  $('#login-hint').textContent = '';
+  $('#login-name').value = '';
+  $('#login-pw').value = '';
+  $('#login-pw-label').textContent = '本月密码';
+  $('#login-pw').placeholder = '请输入本月密码';
+  $('#login-name').focus();
+}
+
+async function submitName() {
+  const name = $('#login-name').value.trim();
+  if (!name) { $('#login-error').textContent = '请输入用户名'; return; }
+  $('#login-error').textContent = '';
+  const r = await jfetch('/api/checkname', 'POST', { username: name });
+  if (r.data && r.data.ok === false) { $('#login-error').textContent = r.data.error || '出错了'; return; }
+  const kind = r.data.kind;
+  if (kind === 'admin') {
+    await doLogin(name, '');
+  } else if (kind === 'member') {
+    loginName = name;
+    $('#login-pw-label').textContent = '本月密码';
+    $('#login-pw').placeholder = '请输入本月密码';
+    $('#login-name').style.display = 'none';
+    $('#login-pw-wrap').style.display = '';
+    $('#login-back').style.display = '';
+    $('#login-btn').textContent = '登录';
+    $('#login-hint').textContent = '输入本月密码后进入';
+    $('#login-pw').focus();
+  } else if (kind === 'unpaid') {
+    $('#login-error').textContent = '你还没缴费，请联系管理员缴费后再登录';
+  } else {
+    $('#login-error').textContent = '用户名不在缴费列表里，请联系管理员';
+  }
+}
+
+async function doLogin(name, pw) {
+  const r = await jfetch('/api/login', 'POST', { username: name, password: pw });
+  if (r.data && r.data.ok) {
+    await loadState();
+    showApp();
+  } else {
+    $('#login-error').textContent = (r.data && r.data.error) || '登录失败';
+  }
+}
+
+$('#login-btn').addEventListener('click', async () => {
+  if (loginName) {
+    await doLogin(loginName, $('#login-pw').value.trim());
+  } else {
+    await submitName();
+  }
+});
+$('#login-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#login-btn').click(); });
+$('#login-pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('#login-btn').click(); });
+$('#login-back').addEventListener('click', resetLoginForm);
+
+async function loadState() {
+  const r = await jfetch('/api/state');
+  if (r.status !== 200 || !r.data || !r.data.ok) { showLogin(); return; }
+  state = r.data;
+}
+
+function showApp() {
+  $('#login-view').style.display = 'none';
+  $('#app').style.display = 'block';
+  $('#app-user').textContent = state.name;
+  $('#app-role').textContent = state.role === 'admin' ? '管理员' : '成员';
+  $('#app-role').className = 'role-badge ' + (state.role === 'admin' ? 'role-admin' : 'role-member');
+  $('#app-sitename').textContent = state.siteName;
+  document.title = state.siteName;
+  renderTabs();
+}
+
+function renderTabs() {
+  const tabs = $('#tabs');
+  const isAdmin = state.role === 'admin';
+  let html = '<button class="tab" data-view="content">📚 内容</button>';
+  if (isAdmin) {
+    html += '<button class="tab" data-view="manage-content">🗂️ 内容管理</button>';
+    html += '<button class="tab" data-view="members">💰 缴费列表</button>';
+    html += '<button class="tab" data-view="password">🔑 本月密码</button>';
+    html += '<button class="tab" data-view="logs">📋 访问记录</button>';
+  }
+  tabs.innerHTML = html;
+  tabs.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchView(t.dataset.view)));
+  switchView('content');
+}
+
+function switchView(name) {
+  $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  if (name === 'content') renderContent();
+  else if (name === 'manage-content') renderAdminItems();
+  else if (name === 'members') renderMembers();
+  else if (name === 'password') renderPassword();
+  else if (name === 'logs') renderLogs();
+}
+
+$('#logout-btn').addEventListener('click', async () => {
+  await jfetch('/api/logout', 'POST', {});
+  state = null;
+  showLogin();
+});
+
+let curCategory = '全部';
+function renderContent() {
+  renderChips();
+  const kw = $('#search').value.trim().toLowerCase();
+  const list = state.items.filter(it => {
+    const okCat = curCategory === '全部' || (it.category || '').trim() === curCategory;
+    const hay = ((it.title || '') + ' ' + (it.description || '')).toLowerCase();
+    const okKw = !kw || hay.includes(kw);
+    return okCat && okKw;
+  });
+  const grid = $('#grid');
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1;"><span class="big">🗃️</span>这里还没有内容</div>';
+    return;
+  }
+  grid.innerHTML = list.map(it => {
+    const m = fileMeta(it);
+    return `<div class="card" data-id="${it.id}">
+      <div class="card-cover" style="${coverStyle(it)}">${m.emoji}</div>
+      <div class="card-body">
+        <div class="card-title">${esc(it.title)}<span class="type-badge ${m.badge}">${m.label}</span></div>
+        <p class="card-desc">${esc(it.description || '')}</p>
+      </div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.card').forEach(c => c.addEventListener('click', () => openItem(c.dataset.id)));
+}
+
+function renderChips() {
+  const chips = $('#chips');
+  const cats = ['全部', ...state.categories];
+  chips.innerHTML = cats.map(c => `<button class="chip ${c === curCategory ? 'active' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  chips.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => { curCategory = ch.dataset.c; renderContent(); }));
+}
+$('#search').addEventListener('input', renderContent);
+
+function findItem(id) { return state.items.find(it => it.id === id); }
+
+function openItem(id) {
+  const it = findItem(id);
+  if (!it) return;
+  if (it.type === 'link') { window.open(it.url, '_blank'); return; }
+  if (it.type === 'note') { openNote(it); return; }
+  const url = '/files/' + encodeURIComponent(it.id);
+  if (/\.(html?|htm)$/i.test(it.filename || '')) {
+    openGame(it, url);
+  } else {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = it.filename || '';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+}
+
+function openNote(it) {
+  showModal(it.title, `<div class="note-content">${esc(it.content || '')}</div>`, []);
+}
+
+function openGame(it, url) {
+  showModal(it.title,
+    `<iframe class="game-frame" src="${url}" allowfullscreen></iframe>`,
+    [
+      { text: '↗️ 新窗口打开', cls: 'btn-ghost', fn: () => window.open(url, '_blank') },
+      { text: '关闭', cls: 'btn-ghost', fn: closeModal }
+    ]);
+}
+
+function showModal(title, bodyHtml, buttons) {
+  $('#modal-title').textContent = title;
+  $('#modal-body').innerHTML = bodyHtml;
+  const foot = $('#modal-foot');
+  foot.innerHTML = '';
+  buttons.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'btn ' + (b.cls || 'btn-ghost');
+    btn.textContent = b.text;
+    btn.addEventListener('click', b.fn);
+    foot.appendChild(btn);
+  });
+  $('#modal').classList.add('show');
+}
+function closeModal() { $('#modal').classList.remove('show'); $('#modal-body').innerHTML = ''; }
+$('#modal-close').addEventListener('click', closeModal);
+$('#modal').addEventListener('click', e => { if (e.target === $('#modal')) closeModal(); });
+
+function renderAdminItems() {
+  const box = $('#admin-items');
+  const items = state.items;
+  if (!items.length) { box.innerHTML = '<div class="empty">还没有内容</div>'; return; }
+  let html = '<div style="overflow-x:auto;"><table><thead><tr><th>类型</th><th>标题</th><th>分类</th><th>时间</th><th style="width:120px;">操作</th></tr></thead><tbody>';
+  items.forEach(it => {
+    const m = fileMeta(it);
+    html += `<tr>
+      <td><span class="type-badge ${m.badge}">${m.label}</span></td>
+      <td>${esc(it.title)}${it.type === 'file' ? '<div class="log-cell">' + esc(it.filename || '') + '</div>' : ''}</td>
+      <td>${esc(it.category || '—')}</td>
+      <td class="log-cell">${esc(it.createdAt || '')}</td>
+      <td><div class="row-actions">
+        <button class="mini-btn btn-ghost" data-edit="${it.id}">编辑</button>
+        <button class="mini-btn btn-danger" data-del="${it.id}">删除</button>
+      </div></td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  box.innerHTML = html;
+  box.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editItem(b.dataset.edit)));
+  box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteItem(b.dataset.del)));
+}
+
+$('#add-type-seg').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  $$('#add-type-seg button').forEach(b => b.classList.toggle('active', b === btn));
+  const t = btn.dataset.type;
+  $('#add-file-row').style.display = t === 'file' ? '' : 'none';
+  $('#add-link-row').style.display = t === 'link' ? '' : 'none';
+  $('#add-note-row').style.display = t === 'note' ? '' : 'none';
+});
+
+$('#add-item-btn').addEventListener('click', async () => {
+  const segType = $('#add-type-seg button.active').dataset.type;
+  const title = $('#add-title').value.trim();
+  const category = $('#add-category').value.trim();
+  const desc = $('#add-desc').value.trim();
+  if (!title) { toast('请填写标题'); return; }
+
+  if (segType === 'file') {
+    const f = $('#add-file').files[0];
+    if (!f) { toast('请选择一个文件'); return; }
+    const q = new URLSearchParams({ title, category, description: desc });
+    let res, data;
+    try {
+      res = await fetch('/api/upload?' + q.toString(), {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'X-Filename': encodeURIComponent(f.name) },
+        body: f
+      });
+      data = await res.json();
+    } catch (e) { toast('上传失败'); return; }
+    if (!data.ok) { toast(data.error || '上传失败'); return; }
+    toast('上传成功');
+  } else if (segType === 'link') {
+    const url = $('#add-url').value.trim();
+    if (!url) { toast('请填写网址'); return; }
+    const r = await jfetch('/api/items', 'POST', { type: 'link', title, category, description: desc, url });
+    if (!r.data.ok) { toast(r.data.error || '添加失败'); return; }
+    toast('已添加链接');
+  } else {
+    const content = $('#add-content').value;
+    const r = await jfetch('/api/items', 'POST', { type: 'note', title, category, description: desc, content });
+    if (!r.data.ok) { toast(r.data.error || '添加失败'); return; }
+    toast('已添加笔记');
+  }
+  $('#add-title').value = ''; $('#add-category').value = ''; $('#add-desc').value = '';
+  $('#add-url').value = ''; $('#add-content').value = ''; $('#add-file').value = '';
+  await loadState();
+  renderAdminItems();
+});
+
+function editItem(id) {
+  const it = findItem(id);
+  if (!it) return;
+  let body = '';
+  if (it.type === 'link') {
+    body = `<div class="form-row"><input id="e-title" class="grow" value="${esc(it.title)}" placeholder="标题"></div>
+      <div class="form-row"><input id="e-url" class="grow" value="${esc(it.url)}" placeholder="网址"></div>
+      <div class="form-row"><input id="e-cat" value="${esc(it.category)}" placeholder="分类"><input id="e-desc" class="grow" value="${esc(it.description)}" placeholder="描述"></div>`;
+  } else if (it.type === 'note') {
+    body = `<div class="form-row"><input id="e-title" class="grow" value="${esc(it.title)}" placeholder="标题"></div>
+      <div class="form-row"><textarea id="e-content" class="grow" rows="5">${esc(it.content)}</textarea></div>
+      <div class="form-row"><input id="e-cat" value="${esc(it.category)}" placeholder="分类"><input id="e-desc" class="grow" value="${esc(it.description)}" placeholder="描述"></div>`;
+  } else {
+    body = `<div class="form-row"><input id="e-title" class="grow" value="${esc(it.title)}" placeholder="标题"></div>
+      <div class="form-row"><input id="e-cat" value="${esc(it.category)}" placeholder="分类"><input id="e-desc" class="grow" value="${esc(it.description)}" placeholder="描述"></div>
+      <p class="log-cell">文件名：${esc(it.filename || '')}（文件本身不可更换，如需更换请删除后重新上传）</p>`;
+  }
+  showModal('编辑内容', body, [
+    { text: '保存', cls: 'btn-primary', fn: async () => {
+      const upd = {
+        title: $('#e-title').value.trim(),
+        category: $('#e-cat').value.trim(),
+        description: $('#e-desc').value.trim()
+      };
+      if (it.type === 'link') upd.url = $('#e-url').value.trim();
+      if (it.type === 'note') upd.content = $('#e-content').value;
+      const r = await jfetch('/api/items/' + it.id, 'PUT', upd);
+      if (r.data.ok) { toast('已保存'); closeModal(); await loadState(); renderAdminItems(); }
+      else toast(r.data.error || '保存失败');
+    } },
+    { text: '取消', cls: 'btn-ghost', fn: closeModal }
+  ]);
+}
+
+async function deleteItem(id) {
+  const it = findItem(id);
+  if (!it) return;
+  if (!confirm('确定删除「' + it.title + '」吗？此操作不可撤销。')) return;
+  const r = await jfetch('/api/items/' + id, 'DELETE');
+  if (r.data.ok) { toast('已删除'); await loadState(); renderAdminItems(); }
+  else toast(r.data.error || '删除失败');
+}
+
+function expiryInfo(dateStr) {
+  if (!dateStr) return { cls: '', label: '—' };
+  const d = new Date(dateStr + 'T00:00:00');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((d - today) / 86400000);
+  if (diff < 0) return { cls: 'tag-expired', label: '已到期 ' + Math.abs(diff) + ' 天' };
+  if (diff === 0) return { cls: 'tag-soon', label: '今天到期' };
+  if (diff <= 7) return { cls: 'tag-soon', label: diff + ' 天后到期' };
+  return { cls: 'tag-ok', label: dateStr };
+}
+
+function renderMembers() {
+  const ms = state.members;
+  $('#mem-count').textContent = ms.length;
+  const tbody = $('#members-tbody');
+  if (!ms.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">还没有成员，先在上方添加</td></tr>';
+    return;
+  }
+  tbody.innerHTML = ms.map(m => {
+    const e = expiryInfo(m.expire);
+    return `<tr>
+      <td><strong>${esc(m.name)}</strong></td>
+      <td><button class="mini-btn ${m.paid ? 'btn-green' : 'btn-danger'}" data-paid="${m.id}">${m.paid ? '已缴费' : '未缴费'}</button></td>
+      <td><span class="tag ${e.cls}">${esc(e.label)}</span></td>
+      <td class="log-cell">${esc(m.note || '')}</td>
+      <td><div class="row-actions">
+        <button class="mini-btn btn-ghost" data-edit="${m.id}">编辑</button>
+        <button class="mini-btn btn-danger" data-del="${m.id}">删除</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  tbody.querySelectorAll('[data-paid]').forEach(b => b.addEventListener('click', () => togglePaid(b.dataset.paid)));
+  tbody.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editMember(b.dataset.edit)));
+  tbody.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteMember(b.dataset.del)));
+}
+
+$('#add-member-btn').addEventListener('click', async () => {
+  const name = $('#mem-name').value.trim();
+  if (!name) { toast('请填写姓名'); return; }
+  const r = await jfetch('/api/members', 'POST', {
+    name, paid: true,
+    expire: $('#mem-expire').value,
+    note: $('#mem-note').value.trim()
+  });
+  if (r.data.ok) {
+    toast('已添加成员 ' + name);
+    $('#mem-name').value = ''; $('#mem-expire').value = ''; $('#mem-note').value = '';
+    await loadState(); renderMembers();
+  } else toast(r.data.error || '添加失败');
+});
+
+async function togglePaid(id) {
+  const m = state.members.find(x => x.id === id);
+  if (!m) return;
+  const r = await jfetch('/api/members/' + id, 'PUT', { paid: !m.paid });
+  if (r.data.ok) { await loadState(); renderMembers(); }
+  else toast(r.data.error || '操作失败');
+}
+
+function editMember(id) {
+  const m = state.members.find(x => x.id === id);
+  if (!m) return;
+  showModal('编辑成员', `
+    <div class="form-row"><input id="e-name" class="grow" value="${esc(m.name)}" placeholder="姓名"></div>
+    <div class="form-row">
+      <input id="e-expire" type="date" value="${esc(m.expire)}">
+      <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="e-paid" ${m.paid ? 'checked' : ''}> 已缴费</label>
+    </div>
+    <div class="form-row"><input id="e-note" class="grow" value="${esc(m.note)}" placeholder="备注"></div>`, [
+    { text: '保存', cls: 'btn-primary', fn: async () => {
+      const upd = {
+        name: $('#e-name').value.trim(),
+        expire: $('#e-expire').value,
+        paid: $('#e-paid').checked,
+        note: $('#e-note').value.trim()
+      };
+      const r = await jfetch('/api/members/' + id, 'PUT', upd);
+      if (r.data.ok) { toast('已保存'); closeModal(); await loadState(); renderMembers(); }
+      else toast(r.data.error || '保存失败');
+    } },
+    { text: '取消', cls: 'btn-ghost', fn: closeModal }
+  ]);
+}
+
+async function deleteMember(id) {
+  const m = state.members.find(x => x.id === id);
+  if (!m) return;
+  if (!confirm('确定删除成员「' + m.name + '」吗？删除后他将无法登录。')) return;
+  const r = await jfetch('/api/members/' + id, 'DELETE');
+  if (r.data.ok) { toast('已删除'); await loadState(); renderMembers(); }
+  else toast(r.data.error || '删除失败');
+}
+
+function renderPassword() {
+  $('#pw-month').textContent = state.monthLabel + ' 的密码';
+  $('#pw-display').textContent = state.password;
+  $('#pw-custom').value = '';
+}
+$('#pw-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(state.password);
+    toast('已复制密码');
+  } catch (e) {
+    toast('复制失败，请手动选择复制');
+  }
+});
+$('#pw-regen').addEventListener('click', async () => {
+  if (!confirm('确定重新生成本月密码吗？旧密码会立即失效。')) return;
+  const r = await jfetch('/api/password', 'POST', { password: '' });
+  if (r.data.ok) { state.password = r.data.password; renderPassword(); toast('已重新生成'); }
+  else toast(r.data.error || '操作失败');
+});
+$('#pw-save').addEventListener('click', async () => {
+  const p = $('#pw-custom').value.trim();
+  if (!p) { toast('请输入新密码'); return; }
+  const r = await jfetch('/api/password', 'POST', { password: p });
+  if (r.data.ok) { state.password = r.data.password; renderPassword(); toast('已保存新密码'); }
+  else toast(r.data.error || '操作失败');
+});
+
+const ACTION_NAMES = {
+  '登录': '登录成功', '登录失败': '登录失败', '退出登录': '退出登录',
+  '自动生成密码': '自动生成密码', '修改密码': '修改密码', '修改站点名称': '修改站点名称',
+  '添加内容': '添加内容', '修改内容': '修改内容', '删除内容': '删除内容', '上传文件': '上传文件',
+  '添加成员': '添加成员', '修改成员': '修改成员', '删除成员': '删除成员', '使用内容': '使用内容'
+};
+function renderLogs() {
+  const logs = [...(state.logs || [])].reverse();
+  const tbody = $('#logs-tbody');
+  if (!logs.length) { tbody.innerHTML = '<tr><td colspan="4" class="empty">暂无记录</td></tr>'; return; }
+  tbody.innerHTML = logs.map(l => `<tr>
+    <td class="log-cell">${esc(l.time)}</td>
+    <td>${esc(l.name)}</td>
+    <td>${esc(ACTION_NAMES[l.action] || l.action)}</td>
+    <td class="log-cell">${esc(l.detail || '')}</td>
+  </tr>`).join('');
+}
+
+boot();
+</script>
+</body>
+</html>
